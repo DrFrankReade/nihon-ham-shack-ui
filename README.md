@@ -2,18 +2,52 @@
 
 A modern, cross-platform UI design system for amateur radio companions, shack telemetry consoles, and personal hardware/web control apps. It distills the ergonomics of classic Japanese touchscreen transceivers—pure-black zero-glare contrast, steel-cyan (`#58A0C8`) active highlights, unmistakable asserted `TX`/`RX` state indicators, and tabular zero-jitter telemetry—into scalable, high-DPI web and desktop patterns.
 
-## Included in This Repository
+- **[Read the Full Specification (`DESIGN_LANGUAGE.md`)](./DESIGN_LANGUAGE.md)**
+- **[Launch Interactive Gallery (Live Demo)](https://drfrankreade.github.io/nihon-ham-shack-ui/)** · ([Source](./index.html))
 
-- **[DESIGN_LANGUAGE.md](./DESIGN_LANGUAGE.md)** — Full specification: color tokens, `3–4px` fillets, `180deg` vertical gradients, `tabular-nums` typography, responsive breakpoints, Touch Assist dimming rules, and asserted-indicator inversion rules.
-- **[Interactive Gallery (`index.html`)](./index.html)** — Live overview and launcher for the device demos below.
-- **Device Demos (`demos/`):**
-  - **[Home Thermostat Control (`demos/thermostat.html`)](./demos/thermostat.html)** — 7-page dual-zone climate cockpit (`MAIN`, `FUNC`, `METERS`, `CURVE/PBT`, `ZONES`, `PRESETS`, `SCHED/SET`) with Touch Assist, Sunlight Light mode, and responsive viewport switching.
-  - **[HF/VHF SDR Transceiver Companion (`demos/sdr_transceiver.html`)](./demos/sdr_transceiver.html)** — Dual-VFO (`MAIN`/`SUB`) operating cockpit with animated Spectrum/Waterfall, Left Quick Rail, `FUNCTION` 5×2 matrix, Dual Analog/Segmented Meters, and fictionalized `RX HISTORY` cards.
-  - **[Shack Weather & Rotor Console (`demos/weather_station.html`)](./demos/weather_station.html)** — Environmental and antenna-rotor telemetry featuring a vector wind/azimuth compass rose, segmented `Vd`/Baro/Wind meters, 24h scope + waterfall, and asserted wind-alarm states.
+> **Note:** Live demo links below are served via GitHub Pages (`https://drfrankreade.github.io/nihon-ham-shack-ui/`). If you are viewing a fresh fork, enable **Settings → Pages → Deploy from a branch (`main` / `/`)**.
+
+---
+
+## Interactive Gallery & Device Demos
+
+### 0. Design System Gallery
+**[▶ Open Live Gallery](https://drfrankreade.github.io/nihon-ham-shack-ui/)** · [Source (`index.html`)](./index.html)
+
+[![Nihon Ham Shack Gallery](./screenshots/gallery.png)](https://drfrankreade.github.io/nihon-ham-shack-ui/)
+
+---
+
+### 1. HF/VHF SDR Transceiver Companion
+**[▶ Open Live SDR Demo](https://drfrankreade.github.io/nihon-ham-shack-ui/demos/sdr_transceiver.html)** · [Source (`demos/sdr_transceiver.html`)](./demos/sdr_transceiver.html)
+
+Dual-VFO (`MAIN`/`SUB`) operating cockpit with animated Spectrum + Waterfall (click-to-QSY), Left Cyan Quick Rail, 5×2 `FUNCTION` toggle matrix, asserted `TX`/`RX` badges, and fictionalized `RX HISTORY` cards.
+
+[![HF/VHF SDR Transceiver Demo](./screenshots/sdr_transceiver.png)](https://drfrankreade.github.io/nihon-ham-shack-ui/demos/sdr_transceiver.html)
+
+---
+
+### 2. 7-Page Home Thermostat Control
+**[▶ Open Live Thermostat Demo](https://drfrankreade.github.io/nihon-ham-shack-ui/demos/thermostat.html)** · [Source (`demos/thermostat.html`)](./demos/thermostat.html)
+
+Dual-zone climate cockpit (`MAIN`, `FUNC`, `METERS`, `CURVE/PBT`, `ZONES`, `PRESETS`, `SCHED/SET`) featuring dual analog load needles, Comfort Envelope (`BW`/`SFT`/Notch) curve, 8-room Memory Scope, 3×4 Preset Register + `F-INP` keypad, Touch Assist, Sunlight Light mode, and responsive viewport switching.
+
+[![Home Thermostat Control Demo](./screenshots/thermostat.png)](https://drfrankreade.github.io/nihon-ham-shack-ui/demos/thermostat.html)
+
+---
+
+### 3. Shack Weather & Antenna Rotor Console
+**[▶ Open Live Weather & Rotor Demo](https://drfrankreade.github.io/nihon-ham-shack-ui/demos/weather_station.html)** · [Source (`demos/weather_station.html`)](./demos/weather_station.html)
+
+Environmental and antenna-rotor telemetry console featuring a vector wind/azimuth compass rose, segmented `Vd`/Baro/Wind meters with threshold under-bars, 24h barometric scope, and asserted wind-alarm states.
+
+[![Shack Weather & Rotor Console Demo](./screenshots/weather_station.png)](https://drfrankreade.github.io/nihon-ham-shack-ui/demos/weather_station.html)
+
+---
 
 ## Quick Preview Locally
 
-Open `index.html` directly in any modern browser, or serve the folder with any static HTTP server:
+Clone the repository and open `index.html` directly, or serve it with any static HTTP server:
 
 ```bash
 python -m http.server 8080
