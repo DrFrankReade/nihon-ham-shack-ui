@@ -1,7 +1,5 @@
 # Nihon Ham Shack UI Design Language
 
-> **Source Basis:** Distilled from 124 direct framebuffer screen captures (`480×272` WQVGA TFT from embedded transceiver displays) and cross-checked against multi-generation Japanese amateur radio display architectures: dual-receiver `7"` `800×480` HF base cockpits (including split-head systems with a `2.4"` `320×240` secondary utility display), refined-contrast compact HF rigs with HDMI mirroring, SHF/microwave transceivers (GNSS/1PPS + ATV), portable battery/GPS all-mode rigs, dual-band mobile/handheld radios (Touch Assist & daylight themes), and wideband SDR receivers (calibrated dBm RSSI & filter/PBT overlays).  
-> **Color Calibration Policy:** **All color tokens are strictly sampled from our direct framebuffer PNG captures from embedded transceiver displays**, never from camera photographs of physical LCD panels (which introduce white-balance, glare, and backlight skew).  
 > **Design Goal:** Create a cohesive, modern, cross-platform design system for personal amateur radio control and companion software (desktop, web, tablet, mobile, and small embedded displays) that feels **immediately familiar** to a classic Japanese shack transceiver operator **without being a literal 1:1 copy** of legacy hardware UIs.
 
 ---
