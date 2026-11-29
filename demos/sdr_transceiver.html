@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HF/VHF SDR Transceiver — Nihon Ham Shack UI Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body { background: #090B0D; color: #F8FCF8; font-family: ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, sans-serif; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .dl-pill-mode { background: linear-gradient(180deg, #305078 0%, #103050 100%); border: 1px solid #485A6E; border-radius: 4px; }
+    .dl-pill-dim  { background: #171B20; border: 1px solid #2C333B; border-radius: 4px; color: #888C88; }
+    .dl-softkey   { background: linear-gradient(180deg, #282C28 0%, #101010 100%); border: 1px solid #484848; border-radius: 4px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.07); }
+    .dl-softkey:hover { border-color: #58A0C8; }
+    .dl-tile      { background: linear-gradient(180deg, #202420 0%, #101010 100%); border: 1px solid #484848; border-radius: 5px; }
+    .dl-tile.on   { border: 2px solid #00A6B4; box-shadow: 0 0 10px rgba(0,166,180,0.35); }
+    .meter-track  { display: flex; gap: 2px; height: 10px; }
+    .meter-seg    { flex: 1; background: #181818; border-radius: 1px; }
+    .lit-b { background: #005CC8; }
+    .lit-r { background: #E81020; }
+  </style>
+</head>
+<body class="p-3 sm:p-6 m-0">
+  <div class="max-w-5xl mx-auto mb-3 flex items-center justify-between text-xs text-[#A8BCB8]">
+    <a href="../index.html" class="text-[#58A0C8] hover:underline font-semibold">← Back to Nihon Ham Shack Gallery</a>
+    <span>Fictional Demo Data Only (N0CALL · Grid FN31)</span>
+  </div>
+
+  <div class="max-w-5xl mx-auto rounded-xl border-2 border-[#484848] bg-[#000000] overflow-hidden shadow-2xl flex flex-col relative">
+    <!-- Top Tabs -->
+    <div class="bg-[#101010] border-b border-[#383C38] px-3 py-1.5 flex items-center justify-between text-xs">
+      <div class="flex gap-1.5">
+        <button onclick="setTab(0)" id="t-0" class="px-2.5 py-1 rounded font-semibold bg-[#58A0C8] text-[#000000]">1. VFO & SCOPE</button>
+        <button onclick="setTab(1)" id="t-1" class="px-2.5 py-1 rounded font-semibold text-[#A8BCB8]">2. FUNCTION</button>
+        <button onclick="setTab(2)" id="t-2" class="px-2.5 py-1 rounded font-semibold text-[#A8BCB8]">3. RX HISTORY</button>
+      </div>
+      <div class="flex items-center gap-2 tabular">
+        <span class="text-[#A8BCB8]">LOCAL <strong>16:32</strong></span>
+        <span class="text-[#888C88] hidden sm:inline">UTC 00:32</span>
+        <span class="px-1.5 py-0.5 rounded bg-[#005CC8] text-[#F8FCF8] text-[10px] font-bold">SD</span>
+      </div>
+    </div>
+
+    <!-- TAB 0: VFO & SCOPE -->
+    <section id="tab-0" class="flex flex-col">
+      <!-- Status Strip -->
+      <div class="px-3 py-1.5 border-b border-[#2C333B] flex items-center justify-between text-xs" style="background:linear-gradient(180deg,#102030 0%,transparent 100%)">
+        <div class="flex items-center gap-2">
+          <button onclick="toggleTx()" id="tx-ind" class="px-2.5 py-0.5 rounded border border-[#E81020] text-[#E81020] font-bold tracking-wider">TX STBY</button>
+          <span id="rx-ind" class="px-2 py-0.5 rounded border border-[#F8FCF8] bg-[#006000] text-[#F8FCF8] font-bold">RX</span>
+          <span class="px-1.5 py-0.5 rounded border border-[#00FC00] text-[#00FC00] text-[10px] font-bold">DUAL-W</span>
+        </div>
+        <div class="flex items-center gap-2 tabular text-[11px]">
+          <span class="text-[#A8BCB8]">ANT1</span>
+          <span class="px-2 py-0.5 rounded bg-[#888C88] text-[#000000] font-bold">100W</span>
+        </div>
+      </div>
+
+      <div class="flex">
+        <!-- Left Quick Rail -->
+        <aside id="sdr-rail" class="hidden md:flex w-20 border-r border-[#383C38] p-1.5 flex-col gap-1.5 bg-[#080A0C]"></aside>
+
+        <!-- Center -->
+        <div class="flex-1 flex flex-col min-w-0">
+          <!-- Dual VFO -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 border-b border-[#383C38]">
+            <div onclick="activeVfo='A';renderVfo()" id="vfo-a" class="p-3 sm:border-r border-b sm:border-b-0 border-[#383C38] cursor-pointer">
+              <div class="flex items-center justify-between mb-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#E81020] text-[#F8FCF8]">MAIN</span>
+                  <button onclick="event.stopPropagation();cycleVfoMode('A')" id="va-mode" class="dl-pill-mode px-2.5 py-0.5 text-xs font-semibold">USB</button>
+                  <span class="dl-softkey px-2 py-0.5 text-[11px] font-semibold">FIL1</span>
+                </div>
+                <span class="text-[11px] text-[#A8BCB8] tabular">VFO A</span>
+              </div>
+              <div class="text-3xl sm:text-4xl font-semibold tabular tracking-tight" id="va-freq">14.230.00</div>
+              <div class="text-[11px] text-[#A8BCB8] tabular mt-0.5">1 14.074.00 USB-D</div>
+              <div id="va-smeter" class="meter-track mt-2"></div>
+            </div>
+
+            <div onclick="activeVfo='B';renderVfo()" id="vfo-b" class="p-3 cursor-pointer opacity-60">
+              <div class="flex items-center justify-between mb-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#006000] text-[#00FC00]">SUB</span>
+                  <button onclick="event.stopPropagation();cycleVfoMode('B')" id="vb-mode" class="dl-pill-dim px-2.5 py-0.5 text-xs font-semibold">CW</button>
+                  <span class="dl-softkey px-2 py-0.5 text-[11px] font-semibold">FIL2</span>
+                </div>
+                <span class="text-[11px] text-[#888C88] tabular">VFO B</span>
+              </div>
+              <div class="text-3xl sm:text-4xl font-semibold tabular tracking-tight" id="vb-freq">7.032.50</div>
+              <div class="text-[11px] text-[#888C88] tabular mt-0.5">2 7.074.00 LSB</div>
+              <div id="vb-smeter" class="meter-track mt-2"></div>
+            </div>
+          </div>
+
+          <!-- Live Spectrum + Waterfall -->
+          <div class="p-2.5 bg-[#000000]">
+            <div class="flex items-center justify-between text-[11px] mb-1">
+              <div class="flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded bg-[#006000] text-[#00FC00] font-bold">R</span>
+                <span class="text-[#F8FCF8] font-semibold">SPECTRUM SCOPE</span>
+                <span class="text-[#58A0C8] text-[10px]">(Click scope to QSY)</span>
+              </div>
+              <div class="flex items-center gap-2 tabular">
+                <span class="px-1.5 py-0.5 rounded bg-[#808000] text-[#F8FCF8] font-semibold">CENTER</span>
+                <span class="text-[#A8BCB8]">25k/10dB</span>
+              </div>
+            </div>
+            <div class="border border-[#E8A820] rounded-sm overflow-hidden">
+              <canvas id="spec-canvas" width="800" height="110" class="w-full h-28 block cursor-crosshair"></canvas>
+              <canvas id="wf-canvas" width="800" height="90" class="w-full h-24 block border-t border-[#2C333B] cursor-crosshair"></canvas>
+            </div>
+          </div>
+
+          <!-- Softkeys -->
+          <div class="p-2 border-t border-[#383C38] grid grid-cols-5 sm:grid-cols-7 gap-1.5">
+            <button onclick="stepFreq(-10)" class="dl-softkey py-2 text-xs font-semibold">−10 kHz</button>
+            <button onclick="stepFreq(-1)" class="dl-softkey py-2 text-xs font-semibold">−1 kHz</button>
+            <button onclick="stepFreq(1)" class="dl-softkey py-2 text-xs font-semibold">+1 kHz</button>
+            <button onclick="stepFreq(10)" class="dl-softkey py-2 text-xs font-semibold">+10 kHz</button>
+            <button onclick="fillMode=!fillMode" class="dl-softkey py-2 text-xs font-semibold hidden sm:block">FILL/LINE</button>
+            <button onclick="setTab(1)" class="dl-softkey py-2 text-xs font-semibold hidden sm:block">FUNC</button>
+            <button onclick="toggleTx()" class="dl-softkey py-2 text-xs font-semibold text-[#E81020]">PTT TEST</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: FUNCTION -->
+    <section id="tab-1" class="hidden p-4 space-y-3">
+      <div id="sdr-func-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+      <div class="flex justify-end"><button onclick="setTab(0)" class="dl-softkey px-6 py-2 text-sm font-bold">↩</button></div>
+    </section>
+
+    <!-- TAB 2: FICTIONAL RX HISTORY -->
+    <section id="tab-2" class="hidden p-4 space-y-2.5">
+      <div class="text-xs text-[#A8BCB8]">Sample Digital Voice Log Cards (100% fictional callsigns & coordinates)</div>
+      <div id="rx-hist-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+  </div>
+
+  <script>
+    let activeVfo = 'A', txOn = false, fillMode = true;
+    const vfos = {
+      A: { freq: 14230.00, modeIdx: 0, modes: ['USB', 'LSB', 'CW', 'AM', 'FM'] },
+      B: { freq: 7032.50, modeIdx: 2, modes: ['USB', 'LSB', 'CW', 'AM', 'FM'] },
+    };
+    const funcs = [
+      { label: 'P.AMP', val: 'AMP1', on: true }, { label: 'AGC', val: 'MID', on: true },
+      { label: 'NOTCH', val: 'OFF', on: false }, { label: 'NB', val: 'ON', on: true },
+      { label: 'NR', val: 'OFF', on: false }, { label: 'IP+', val: 'ON', on: true },
+      { label: 'VOX', val: 'OFF', on: false }, { label: 'COMP', val: 'ON', on: true },
+      { label: '1/4', val: 'OFF', on: false }, { label: 'MONI', val: 'ON', on: true },
+    ];
+
+    function setTab(i) {
+      for (let k = 0; k < 3; k++) {
+        document.getElementById('tab-' + k).classList.toggle('hidden', k !== i);
+        document.getElementById('t-' + k).className = k === i
+          ? 'px-2.5 py-1 rounded font-semibold bg-[#58A0C8] text-[#000000]'
+          : 'px-2.5 py-1 rounded font-semibold text-[#A8BCB8]';
+      }
+    }
+
+    function fmtFreq(khz) {
+      const mhz = Math.floor(khz / 1000);
+      const rem = (khz % 1000).toFixed(2).padStart(6, '0');
+      return `${mhz}.${rem}`;
+    }
+
+    function stepFreq(d) { vfos[activeVfo].freq = Math.max(1800, vfos[activeVfo].freq + d); renderVfo(); }
+    function cycleVfoMode(k) { vfos[k].modeIdx = (vfos[k].modeIdx + 1) % 5; renderVfo(); }
+
+    function toggleTx() {
+      txOn = !txOn;
+      const tb = document.getElementById('tx-ind');
+      const rb = document.getElementById('rx-ind');
+      if (txOn) {
+        tb.textContent = 'TX ACTIVE';
+        tb.className = 'px-2.5 py-0.5 rounded border border-[#F8FCF8] bg-[#E81020] text-[#F8FCF8] font-bold tracking-wider';
+        rb.className = 'px-2 py-0.5 rounded border border-[#383C38] bg-transparent text-[#888C88] font-bold';
+      } else {
+        tb.textContent = 'TX STBY';
+        tb.className = 'px-2.5 py-0.5 rounded border border-[#E81020] bg-transparent text-[#E81020] font-bold tracking-wider';
+        rb.className = 'px-2 py-0.5 rounded border border-[#F8FCF8] bg-[#006000] text-[#F8FCF8] font-bold';
+      }
+    }
+
+    function drawMeter(id, val) {
+      const el = document.getElementById(id);
+      el.innerHTML = Array.from({ length: 24 }, (_, i) => {
+        if (i >= val) return '<div class="meter-seg"></div>';
+        return `<div class="meter-seg ${i >= 16 ? 'lit-r' : 'lit-b'}"></div>`;
+      }).join('');
+    }
+
+    function renderVfo() {
+      document.getElementById('va-freq').textContent = fmtFreq(vfos.A.freq);
+      document.getElementById('vb-freq').textContent = fmtFreq(vfos.B.freq);
+      document.getElementById('va-mode').textContent = vfos.A.modes[vfos.A.modeIdx];
+      document.getElementById('vb-mode').textContent = vfos.B.modes[vfos.B.modeIdx];
+      document.getElementById('vfo-a').style.opacity = activeVfo === 'A' ? '1' : '0.58';
+      document.getElementById('vfo-b').style.opacity = activeVfo === 'B' ? '1' : '0.58';
+      document.getElementById('va-mode').className = activeVfo === 'A' ? 'dl-pill-mode px-2.5 py-0.5 text-xs font-semibold' : 'dl-pill-dim px-2.5 py-0.5 text-xs font-semibold';
+      document.getElementById('vb-mode').className = activeVfo === 'B' ? 'dl-pill-mode px-2.5 py-0.5 text-xs font-semibold' : 'dl-pill-dim px-2.5 py-0.5 text-xs font-semibold';
+    }
+
+    function renderFuncs() {
+      document.getElementById('sdr-rail').innerHTML = funcs.slice(0, 6).map((f, i) => `
+        <button onclick="toggleF(${i})" class="dl-tile ${f.on ? 'on' : ''} py-1.5 px-1 flex flex-col items-center text-[10px]">
+          <span class="font-bold">${f.label}</span><span class="${f.on ? 'text-[#00A6B4]' : 'text-[#888C88]'}">${f.val}</span>
+        </button>`).join('');
+      document.getElementById('sdr-func-grid').innerHTML = funcs.map((f, i) => `
+        <button onclick="toggleF(${i})" class="dl-tile ${f.on ? 'on' : ''} p-3 flex flex-col items-center justify-center">
+          <span class="text-sm font-semibold">${f.label}</span>
+          <span class="text-xs mt-1 ${f.on ? 'text-[#00A6B4]' : 'text-[#888C88]'}">${f.val}</span>
+        </button>`).join('');
+    }
+    function toggleF(i) {
+      funcs[i].on = !funcs[i].on;
+      funcs[i].val = funcs[i].on ? 'ON' : 'OFF';
+      renderFuncs();
+    }
+
+    function renderRxHist() {
+      const items = [
+        { idx: 'RX01', call: 'W0DEMO /P', to: 'CQCQCQ', loc: 'Grid FN31', dist: '42.5mi', deg: 65, rpt: 'RPT: K0TEST B' },
+        { idx: 'RX02', call: 'N0CALL /M', to: 'CQCQCQ', loc: 'Grid EM12', dist: '18.2mi', deg: 210, rpt: 'RPT: K0TEST B' },
+      ];
+      document.getElementById('rx-hist-list').innerHTML = items.map(x => `
+        <div class="border border-[#484848] rounded p-3 bg-[#080A0C] flex items-center justify-between gap-3">
+          <div class="space-y-1 text-xs">
+            <div class="flex items-center gap-2"><span class="font-bold text-[#58A0C8]">${x.idx}:</span><span class="px-1 border border-[#A8BCB8] rounded text-[10px]">GW</span><span class="px-1 border border-[#A8BCB8] rounded text-[10px]">GPS</span></div>
+            <div class="text-base font-semibold">${x.call}</div>
+            <div class="text-[#A8BCB8]">→ ${x.to} · ${x.loc}</div>
+            <div class="text-[#888C88]">${x.rpt}</div>
+          </div>
+          <div class="text-center tabular">
+            <svg viewBox="0 0 60 60" class="w-14 h-14 mx-auto">
+              <circle cx="30" cy="30" r="22" fill="none" stroke="#F8FCF8" stroke-width="1.5"/>
+              <g transform="rotate(${x.deg} 30 30)"><polygon points="30,10 36,34 30,29 24,34" fill="#E81020"/></g>
+            </svg>
+            <div class="text-xs font-semibold">${x.dist}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Animated Spectrum + Waterfall
+    const sc = document.getElementById('spec-canvas'), sctx = sc.getContext('2d');
+    const wc = document.getElementById('wf-canvas'), wctx = wc.getContext('2d');
+    wctx.fillStyle = '#000010'; wctx.fillRect(0, 0, wc.width, wc.height);
+
+    [sc, wc].forEach(c => c.addEventListener('click', e => {
+      const r = c.getBoundingClientRect();
+      const offsetKhz = ((e.clientX - r.left) / r.width - 0.5) * 50;
+      stepFreq(Math.round(offsetKhz * 10) / 10);
+    }));
+
+    function tick() {
+      const W = sc.width, H = sc.height;
+      sctx.fillStyle = '#000000'; sctx.fillRect(0, 0, W, H);
+      sctx.strokeStyle = '#2C333B'; sctx.lineWidth = 1;
+      for (let y = 22; y < H; y += 22) { sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(W, y); sctx.stroke(); }
+      for (let x = 80; x < W; x += 80) { sctx.beginPath(); sctx.moveTo(x, 0); sctx.lineTo(x, H); sctx.stroke(); }
+
+      const row = wctx.getImageData(0, 0, W, wc.height - 1);
+      wctx.putImageData(row, 0, 1);
+
+      sctx.beginPath(); sctx.moveTo(0, H);
+      const pts = [];
+      for (let x = 0; x < W; x += 4) {
+        const p1 = Math.exp(-Math.pow((x - 240) / 14, 2)) * 55;
+        const p2 = Math.exp(-Math.pow((x - 400) / 10, 2)) * (txOn ? 85 : 48);
+        const p3 = Math.exp(-Math.pow((x - 610) / 18, 2)) * 38;
+        const n = Math.random() * 14 + 8 + p1 + p2 + p3;
+        const y = Math.max(6, H - n);
+        pts.push([x, y, n]);
+        sctx.lineTo(x, y);
+        const c = n > 68 ? '#E81020' : n > 50 ? '#F8FC30' : n > 32 ? '#00D0F8' : n > 18 ? '#005CC8' : '#000080';
+        wctx.fillStyle = c; wctx.fillRect(x, 0, 4, 1);
+      }
+      if (fillMode) {
+        sctx.lineTo(W, H); sctx.closePath();
+        sctx.fillStyle = 'rgba(40,84,112,0.55)'; sctx.fill();
+      }
+      sctx.beginPath();
+      pts.forEach(([x, y], idx) => idx ? sctx.lineTo(x, y) : sctx.moveTo(x, y));
+      sctx.strokeStyle = '#F8FCF8'; sctx.lineWidth = 1.5; sctx.stroke();
+
+      sctx.strokeStyle = '#00FC00'; sctx.setLineDash([4, 3]);
+      sctx.beginPath(); sctx.moveTo(W / 2, 0); sctx.lineTo(W / 2, H); sctx.stroke(); sctx.setLineDash([]);
+
+      drawMeter('va-smeter', txOn ? 21 : Math.floor(8 + Math.random() * 7));
+      drawMeter('vb-smeter', Math.floor(4 + Math.random() * 5));
+    }
+
+    renderVfo(); renderFuncs(); renderRxHist();
+    setInterval(tick, 120);
+  </script>
+</body>
+</html>

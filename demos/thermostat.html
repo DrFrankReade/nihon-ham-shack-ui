@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thermostat Control — Nihon Ham Shack Design Language Test (7 Pages)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --dl-canvas: #000000;
+      --dl-s1: #0F1215;
+      --dl-s2: #171B20;
+      --dl-s3: #222830;
+      --dl-border-subtle: #2C333B;
+      --dl-border-bevel: #3E4650;
+      --dl-border-disabled: #1E2329;
+      --dl-cyan: #58A0C8;
+      --dl-cyan-deep: #285470;
+      --dl-glow: #00A6B4;
+      --dl-text-1: #F8FCF8;
+      --dl-text-2: #A8BCB8;
+      --dl-text-muted: #888C88;
+      --dl-text-disabled: #383C38;
+      --dl-text-on-accent: #000000;
+      --dl-tx: #E81020;
+      --dl-rx: #00FC00;
+      --dl-rx-dark: #006000;
+      --dl-scroll: #808000;
+      --dl-amber: #E8A820;
+      --dl-unit: #888C88;
+      --dl-blue: #005CC8;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .font-round { font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Segoe UI', system-ui, sans-serif; }
+    .font-basic { font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif; }
+
+    /* Sunlight Light Mode (uses #F8FCF8 & #000000 & #58A0C8 from direct framebuffer palette) */
+    .sunlight-mode {
+      --dl-canvas: #F8FCF8;
+      --dl-s1: #E4ECEA;
+      --dl-s2: #D4E0DE;
+      --dl-s3: #C2D2D0;
+      --dl-border-subtle: #A8BCB8;
+      --dl-border-bevel: #6E7781;
+      --dl-text-1: #000000;
+      --dl-text-2: #285470;
+      --dl-text-muted: #484848;
+    }
+
+    .dl-shell { background: var(--dl-canvas); color: var(--dl-text-1); }
+    .dl-s1 { background: var(--dl-s1); }
+    .dl-s2 { background: var(--dl-s2); }
+    .dl-border { border-color: var(--dl-border-subtle); }
+    .dl-bevel { border-color: var(--dl-border-bevel); }
+
+    .dl-pill-mode {
+      background: linear-gradient(180deg, #305478 0%, #103048 100%);
+      border: 1px solid #485A6E;
+      color: #F8FCF8;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.14);
+    }
+    .dl-pill-mode-dim {
+      background: #171B20;
+      border: 1px solid #2C333B;
+      color: #888C88;
+    }
+    .dl-pill-filter {
+      background: linear-gradient(180deg, #282C28 0%, #101010 100%);
+      border: 1px solid #484848;
+      color: #F8FCF8;
+    }
+    .dl-softkey {
+      background: linear-gradient(180deg, #282C28 0%, #101010 100%);
+      border: 1px solid #484848;
+      color: #F8FCF8;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.07);
+      transition: border-color 0.12s, filter 0.12s, transform 0.08s;
+    }
+    .dl-softkey:hover { border-color: #58A0C8; filter: brightness(1.12); }
+    .dl-softkey:active { transform: translateY(1px); }
+    .dl-softkey.active-tab {
+      border-color: #58A0C8;
+      background: linear-gradient(180deg, #285470 0%, #103048 100%);
+    }
+
+    .dl-tile {
+      background: linear-gradient(180deg, #202420 0%, #101010 100%);
+      border: 1px solid #484848;
+      color: #F8FCF8;
+      transition: all 0.15s ease;
+    }
+    .dl-tile:hover:not(.disabled) { border-color: #58A0C8; }
+    .dl-tile.on {
+      border: 2px solid #00A6B4;
+      box-shadow: 0 0 10px rgba(0, 166, 180, 0.38), inset 0 1px 0 rgba(0, 166, 180, 0.22);
+    }
+    .dl-tile.disabled {
+      background: #0B0D10;
+      border-color: #1E2329;
+      color: #383C38;
+      cursor: not-allowed;
+    }
+
+    .dl-list-row { border-bottom: 1px solid var(--dl-border-subtle); transition: background-color 0.1s; }
+    .dl-list-row.selected { background: #58A0C8; color: #000000; }
+    .dl-list-row.selected .row-sub { color: #000000 !important; opacity: 0.85; }
+
+    .meter-track { display: flex; gap: 2px; align-items: center; height: 11px; }
+    .meter-seg { flex: 1; height: 100%; background: #181818; border-radius: 1px; }
+    .meter-seg.lit-blue { background: #005CC8; }
+    .meter-seg.lit-cyan { background: #58A0C8; }
+    .meter-seg.lit-green { background: #00FC00; }
+    .meter-seg.lit-red { background: #E81020; }
+
+    .scope-active-frame { border: 1.5px solid #E8A820; box-shadow: inset 0 0 0 1px rgba(232,168,32,0.2); }
+    .scope-inactive-frame { border: 1px solid #383C38; }
+
+    /* Viewport presets */
+    .frame-desktop { width: 100%; max-width: 1040px; }
+    .frame-tablet  { width: 760px; max-width: 100%; }
+    .frame-mobile  { width: 380px; max-width: 100%; }
+    .frame-compact { width: 480px; max-width: 100%; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-3 md:p-5 m-0">
+
+  <!-- Test Harness Toolbar -->
+  <div class="max-w-[1040px] mx-auto mb-3 flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[var(--border)]">
+    <div>
+      <h1 class="text-sm sm:text-base font-semibold tracking-tight">Home Thermostat Control — Nihon Ham Shack Design Language</h1>
+      <p class="text-xs text-[var(--muted-foreground)]">7 interactive pages using the Nihon Ham Shack Design Language; colors calibrated to direct framebuffer captures. <a href="../index.html" style="color:#58A0C8;text-decoration:underline;margin-left:8px;">&larr; Back to Gallery</a></p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <!-- Theme Toggle (Sunlight Mode) -->
+      <button onclick="toggleTheme()" id="theme-btn" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] font-medium">
+        Theme: Dark Shack
+      </button>
+      <!-- Touch Assist Trigger -->
+      <button onclick="toggleTouchAssist(true)" class="px-2.5 py-1 rounded border border-[#58A0C8] bg-[#132E47] text-[#F8FCF8] font-semibold">
+        Touch Assist
+      </button>
+      <!-- Form Factor Switcher -->
+      <div class="flex items-center gap-1 bg-[var(--card)] border border-[var(--border)] rounded-lg p-1">
+        <button onclick="setViewport('desktop')" id="vp-desktop" class="vp-btn px-2 py-0.5 rounded font-medium bg-[var(--primary)] text-[var(--primary-foreground)]">Desktop</button>
+        <button onclick="setViewport('tablet')" id="vp-tablet" class="vp-btn px-2 py-0.5 rounded font-medium text-[var(--muted-foreground)]">Tablet</button>
+        <button onclick="setViewport('mobile')" id="vp-mobile" class="vp-btn px-2 py-0.5 rounded font-medium text-[var(--muted-foreground)]">Mobile</button>
+        <button onclick="setViewport('compact')" id="vp-compact" class="vp-btn px-2 py-0.5 rounded font-medium text-[var(--muted-foreground)]">480×272</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thermostat Device Shell -->
+  <div id="device-frame" class="frame-desktop dl-shell font-round mx-auto rounded-xl border-2 border-[#484848] shadow-2xl overflow-hidden flex flex-col relative">
+
+    <!-- Top Page Navigation Bar -->
+    <div class="bg-[#101010] border-b border-[#383C38] px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-1 overflow-x-auto">
+        <button onclick="goPage(0)" id="nav-0" class="page-tab px-2 py-1 rounded font-semibold bg-[#58A0C8] text-[#000000] whitespace-nowrap">1. MAIN</button>
+        <button onclick="goPage(1)" id="nav-1" class="page-tab px-2 py-1 rounded font-semibold text-[#A8BCB8] hover:bg-[#202420] whitespace-nowrap">2. FUNC</button>
+        <button onclick="goPage(2)" id="nav-2" class="page-tab px-2 py-1 rounded font-semibold text-[#A8BCB8] hover:bg-[#202420] whitespace-nowrap">3. METERS</button>
+        <button onclick="goPage(3)" id="nav-3" class="page-tab px-2 py-1 rounded font-semibold text-[#A8BCB8] hover:bg-[#202420] whitespace-nowrap">4. CURVE/PBT</button>
+        <button onclick="goPage(4)" id="nav-4" class="page-tab px-2 py-1 rounded font-semibold text-[#A8BCB8] hover:bg-[#202420] whitespace-nowrap">5. ZONES</button>
+        <button onclick="goPage(5)" id="nav-5" class="page-tab px-2 py-1 rounded font-semibold text-[#A8BCB8] hover:bg-[#202420] whitespace-nowrap">6. PRESETS</button>
+        <button onclick="goPage(6)" id="nav-6" class="page-tab px-2 py-1 rounded font-semibold text-[#A8BCB8] hover:bg-[#202420] whitespace-nowrap">7. SCHED/SET</button>
+      </div>
+      <div class="hidden md:flex items-center gap-2 text-[11px] text-[#888C88] tabular shrink-0">
+        <span id="vp-label">DESKTOP COCKPIT</span>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 1: MAIN DUAL-ZONE OPERATING COCKPIT ==================== -->
+    <section id="page-0" class="page-view flex flex-col">
+      <!-- Top Status Header (Dual clock + status icons) -->
+      <div class="px-3 py-1.5 flex items-center justify-between gap-2 border-b border-[#2C333B] text-xs" style="background: linear-gradient(180deg, #102030 0%, transparent 100%);">
+        <div class="flex items-center gap-2">
+          <span id="tx-badge" class="px-2 py-0.5 rounded border border-[#F8FCF8] bg-[#E81020] text-[#F8FCF8] font-bold tracking-wider">HEATING</span>
+          <span class="dl-pill-filter px-2 py-0.5 rounded text-[11px] font-semibold">STG 1 | MERV13</span>
+          <span class="hidden sm:inline px-1.5 py-0.5 rounded border border-[#00FC00] text-[#00FC00] text-[10px] font-bold">DUAL-Z</span>
+        </div>
+        <div class="flex items-center gap-2.5 tabular">
+          <span class="hidden sm:inline text-[11px] text-[#A8BCB8]">LOCAL <strong class="text-[var(--dl-text-1)]">12:38</strong></span>
+          <span class="hidden md:inline text-[11px] text-[#888C88]">UTC 20:38</span>
+          <span class="px-1.5 py-0.5 rounded bg-[#005CC8] text-[#F8FCF8] text-[10px] font-bold">NET</span>
+          <span onclick="toggleUnit()" id="unit-pill" class="cursor-pointer px-2 py-0.5 rounded bg-[#888C88] text-[#000000] text-[11px] font-bold">°F</span>
+        </div>
+      </div>
+
+      <!-- Main Body: Left Cyan-Framed Quick Rail + Center Dual-Zone & Scopes -->
+      <div class="flex flex-1">
+        <!-- Left Vertical Quick Rail (Hidden on compact/mobile) -->
+        <aside id="left-rail" class="hidden md:flex w-20 border-r border-[#383C38] p-1.5 flex-col gap-1.5 bg-[#080A0C]">
+          <!-- Populated by JS -->
+        </aside>
+
+        <!-- Center Cockpit -->
+        <div class="flex-1 flex flex-col min-w-0">
+          <!-- Dual-Zone A/B Readout (Landscape side-by-side / Portrait vertical stack) -->
+          <div id="dual-zone-grid" class="grid grid-cols-1 sm:grid-cols-2 border-b border-[#383C38]">
+            <!-- Zone A (MAIN) -->
+            <div onclick="setActiveZone('A')" id="zone-a-box" class="p-2.5 cursor-pointer sm:border-r border-b sm:border-b-0 border-[#383C38]">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <div class="flex items-center gap-1.5">
+                  <span id="za-tag" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#E81020] text-[#F8FCF8]">MAIN</span>
+                  <span class="text-xs font-semibold tracking-wide">DOWNSTAIRS</span>
+                </div>
+                <button onclick="event.stopPropagation();cycleMode('A')" id="za-mode" class="dl-pill-mode px-2.5 py-0.5 rounded text-xs font-semibold">HEAT</button>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="flex items-baseline gap-0.5 tabular">
+                    <span id="za-temp" class="text-3xl sm:text-4xl font-semibold tracking-tight">71</span>
+                    <span id="za-dec" class="text-lg sm:text-xl font-semibold text-[#A8BCB8]">.5°</span>
+                  </div>
+                  <div class="text-[11px] text-[#A8BCB8] tabular">1 EVENING <span id="za-target-inline" class="text-[#58A0C8] font-semibold">→ 72°</span></div>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button onclick="event.stopPropagation();adjustZone('A',-1)" class="dl-softkey w-9 h-9 rounded text-lg font-bold">−</button>
+                  <button onclick="event.stopPropagation();adjustZone('A',1)" class="dl-softkey w-9 h-9 rounded text-lg font-bold">+</button>
+                </div>
+              </div>
+              <div id="za-meter" class="meter-track mt-1.5"></div>
+            </div>
+
+            <!-- Zone B (SUB) -->
+            <div onclick="setActiveZone('B')" id="zone-b-box" class="p-2.5 cursor-pointer">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <div class="flex items-center gap-1.5">
+                  <span id="zb-tag" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#006000] text-[#00FC00]">SUB</span>
+                  <span class="text-xs font-semibold tracking-wide">UPSTAIRS</span>
+                </div>
+                <button onclick="event.stopPropagation();cycleMode('B')" id="zb-mode" class="dl-pill-mode-dim px-2.5 py-0.5 rounded text-xs font-semibold">AUTO</button>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="flex items-baseline gap-0.5 tabular">
+                    <span id="zb-temp" class="text-3xl sm:text-4xl font-semibold tracking-tight">73</span>
+                    <span id="zb-dec" class="text-lg sm:text-xl font-semibold">.2°</span>
+                  </div>
+                  <div class="text-[11px] tabular">2 SLEEP <span id="zb-target-inline" class="font-semibold">→ 70°</span></div>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button onclick="event.stopPropagation();adjustZone('B',-1)" class="dl-softkey w-9 h-9 rounded text-lg font-bold">−</button>
+                  <button onclick="event.stopPropagation();adjustZone('B',1)" class="dl-softkey w-9 h-9 rounded text-lg font-bold">+</button>
+                </div>
+              </div>
+              <div id="zb-meter" class="meter-track mt-1.5"></div>
+            </div>
+          </div>
+
+          <!-- Dual Thermal Scope + Optional Right Drawer -->
+          <div class="relative flex flex-1 bg-[#000000]">
+            <div class="flex-1 p-2 flex flex-col gap-1.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded bg-[#006000] text-[#00FC00] font-bold">R</span>
+                  <span id="hold-badge" class="px-1.5 py-0.5 rounded bg-[#181818] text-[#888C88] font-bold">HOLD</span>
+                  <span class="text-[#F8FCF8] font-semibold">THERMAL SCOPE</span>
+                  <span id="trace-mode-badge" class="px-1.5 py-0.5 rounded border border-[#484848] text-[#A8BCB8] text-[10px]">FILL+LINE</span>
+                </div>
+                <div class="flex items-center gap-1.5 tabular">
+                  <span class="px-1.5 py-0.5 rounded bg-[#808000] text-[#F8FCF8] font-semibold">24H-F</span>
+                  <span class="text-[#A8BCB8]">2°/div</span>
+                </div>
+              </div>
+
+              <!-- Scope Container (Single or Dual Side-by-Side) -->
+              <div id="scopes-wrap" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <!-- Scope M -->
+                <div id="scope-m" onclick="setActiveZone('A')" class="cursor-pointer scope-active-frame bg-[#000000] rounded-sm overflow-hidden">
+                  <div class="px-1.5 py-0.5 bg-[#101010] flex items-center justify-between text-[10px] tabular">
+                    <span class="px-1 rounded bg-[#E81020] text-[#F8FCF8] font-bold">M</span>
+                    <span class="text-[#A8BCB8]">DOWNSTAIRS 24H</span>
+                    <span class="text-[#58A0C8] font-semibold">71.5°</span>
+                  </div>
+                  <svg viewBox="0 0 240 70" class="w-full h-16 block">
+                    <g stroke="#2C333B" stroke-width="0.6">
+                      <line x1="0" y1="23" x2="240" y2="23"/><line x1="0" y1="46" x2="240" y2="46"/>
+                      <line x1="60" y1="0" x2="60" y2="70"/><line x1="120" y1="0" x2="120" y2="70"/><line x1="180" y1="0" x2="180" y2="70"/>
+                    </g>
+                    <line x1="0" y1="30" x2="240" y2="30" stroke="#00FC00" stroke-width="0.9" stroke-dasharray="3 3"/>
+                    <path id="scope-m-fill" d="M0,54 L30,52 L60,48 L90,50 L120,42 L150,36 L180,34 L210,32 L240,31 L240,70 L0,70 Z" fill="rgba(40,84,112,0.55)"/>
+                    <polyline points="0,54 30,52 60,48 90,50 120,42 150,36 180,34 210,32 240,31" fill="none" stroke="#F8FCF8" stroke-width="1.5"/>
+                  </svg>
+                  <div id="wf-m" class="h-4 border-t border-[#2C333B] flex"></div>
+                </div>
+
+                <!-- Scope S -->
+                <div id="scope-s" onclick="setActiveZone('B')" class="cursor-pointer scope-inactive-frame bg-[#000000] rounded-sm overflow-hidden">
+                  <div class="px-1.5 py-0.5 bg-[#101010] flex items-center justify-between text-[10px] tabular">
+                    <span class="px-1 rounded bg-[#006000] text-[#00FC00] font-bold">S</span>
+                    <span class="text-[#888C88]">UPSTAIRS 24H</span>
+                    <span class="text-[#888C88] font-semibold">73.2°</span>
+                  </div>
+                  <svg viewBox="0 0 240 70" class="w-full h-16 block">
+                    <g stroke="#2C333B" stroke-width="0.6">
+                      <line x1="0" y1="23" x2="240" y2="23"/><line x1="0" y1="46" x2="240" y2="46"/>
+                      <line x1="60" y1="0" x2="60" y2="70"/><line x1="120" y1="0" x2="120" y2="70"/><line x1="180" y1="0" x2="180" y2="70"/>
+                    </g>
+                    <line x1="0" y1="38" x2="240" y2="38" stroke="#58A0C8" stroke-width="0.9" stroke-dasharray="3 3"/>
+                    <path id="scope-s-fill" d="M0,45 L30,43 L60,40 L90,38 L120,33 L150,29 L180,27 L210,28 L240,26 L240,70 L0,70 Z" fill="rgba(40,84,112,0.4)"/>
+                    <polyline points="0,45 30,43 60,40 90,38 120,33 150,29 180,27 210,28 240,26" fill="none" stroke="#A8BCB8" stroke-width="1.4"/>
+                  </svg>
+                  <div id="wf-s" class="h-4 border-t border-[#2C333B] flex"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right-Side Quick Drawer -->
+            <div id="quick-drawer" class="hidden w-36 bg-[#101010] border-l border-[#484848] p-2 flex-col justify-between gap-2 text-[#F8FCF8]">
+              <div class="bg-[#58A0C8] text-[#000000] text-[11px] font-bold text-center py-0.5 rounded-sm">FAN SPEED</div>
+              <div class="text-center text-xs font-semibold tabular" id="drawer-fan-val">AUTO</div>
+              <button onclick="cycleFan()" class="dl-softkey py-1 rounded text-xs font-semibold">CYCLE</button>
+              <div class="border-t border-[#383C38] pt-1.5">
+                <div class="text-[10px] text-[#A8BCB8] text-center">BACKLIGHT</div>
+                <div class="h-2 bg-[#181818] border border-[#484848] rounded-sm mt-1 overflow-hidden">
+                  <div class="h-full bg-[#58A0C8] w-4/5"></div>
+                </div>
+              </div>
+              <button onclick="toggleDrawer()" class="dl-softkey py-1 rounded text-xs font-semibold">↩</button>
+            </div>
+          </div>
+
+          <!-- Adaptive Softkey Bar (7 buttons on wide, 5 on compact) -->
+          <div id="softkey-bar" class="p-2 bg-[#000000] border-t border-[#383C38] grid grid-cols-5 md:grid-cols-7 gap-1.5">
+            <button onclick="cycleMode(state.activeZone)" class="dl-softkey py-2 rounded text-xs font-semibold">MODE</button>
+            <button onclick="toggleHold()" id="btn-hold" class="dl-softkey py-2 rounded text-xs font-semibold">HOLD</button>
+            <button onclick="toggleTraceMode()" class="dl-softkey py-2 rounded text-xs font-semibold">TRACE</button>
+            <button onclick="toggleDrawer()" class="dl-softkey py-2 rounded text-xs font-semibold">FAN</button>
+            <button onclick="goPage(3)" class="dl-softkey py-2 rounded text-xs font-semibold hidden md:block">CURVE</button>
+            <button onclick="goPage(5)" class="dl-softkey py-2 rounded text-xs font-semibold hidden md:block">PRESET</button>
+            <button onclick="goPage(1)" class="dl-softkey py-2 rounded text-xs font-semibold">FUNC</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 2: FUNCTION TOGGLE MATRIX ==================== -->
+    <section id="page-1" class="page-view hidden flex-col">
+      <div class="bg-[#101010] border-b border-[#383C38] px-3 py-1.5 flex items-center justify-between text-[#F8FCF8]">
+        <span class="w-12"></span>
+        <span class="text-sm font-semibold tracking-wider">FUNCTION</span>
+        <span class="text-xs text-[#A8BCB8] tabular w-12 text-right">1/1</span>
+      </div>
+      <div id="func-grid" class="p-3 grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+      <div class="px-3 pb-3 flex justify-between items-center">
+        <span class="text-[11px] text-[#888C88]">Active controls glow <span class="text-[#00A6B4] font-semibold">#00A6B4</span>. Clicking <strong>AUX HEAT</strong> triggers a safety confirmation.</span>
+        <button onclick="goPage(0)" class="dl-softkey px-6 py-2 rounded text-sm font-bold">↩</button>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 3: METERS (ANALOG NEEDLES + SEGMENTED + CALIBRATED) ==================== -->
+    <section id="page-2" class="page-view hidden flex-col">
+      <div class="bg-[#101010] border-b border-[#383C38] px-3 py-1.5 flex items-center justify-between text-[#F8FCF8]">
+        <span class="text-xs font-bold text-[#E81020] border border-[#E81020] px-1.5 rounded">LIVE</span>
+        <span class="text-sm font-semibold tracking-wider">DUAL ANALOG & TELEMETRY METERS</span>
+        <button onclick="goPage(0)" class="text-xs text-[#58A0C8] font-semibold">↩ MAIN</button>
+      </div>
+
+      <div class="p-3 space-y-3">
+        <!-- Twin Semicircular Analog Needle Meters -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="border border-[#383C38] rounded p-2.5 bg-[#080A0C]">
+            <div class="flex justify-between text-[11px] mb-1 tabular">
+              <span class="px-1.5 rounded bg-[#E81020] text-[#F8FCF8] font-bold">MAIN LOAD</span>
+              <span class="text-[#58A0C8] font-semibold">2.42 kW · 680 CFM</span>
+            </div>
+            <svg viewBox="0 0 260 110" class="w-full h-28 block">
+              <path d="M 30 95 A 110 110 0 0 1 170 42" fill="none" stroke="#F8FCF8" stroke-width="2"/>
+              <path d="M 170 42 A 110 110 0 0 1 230 95" fill="none" stroke="#E81020" stroke-width="3"/>
+              <path d="M 45 95 A 90 90 0 0 1 215 95" fill="none" stroke="#383C38" stroke-width="1"/>
+              <text x="32" y="82" fill="#A8BCB8" font-size="9">0</text>
+              <text x="80" y="48" fill="#A8BCB8" font-size="9">50%</text>
+              <text x="145" y="34" fill="#F8FCF8" font-size="9">80%</text>
+              <text x="202" y="65" fill="#E81020" font-size="9">MAX</text>
+              <line x1="130" y1="102" x2="178" y2="38" stroke="#E8A820" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="130" cy="102" r="5" fill="#484848" stroke="#A8BCB8"/>
+            </svg>
+          </div>
+
+          <div class="border border-[#383C38] rounded p-2.5 bg-[#080A0C]">
+            <div class="flex justify-between text-[11px] mb-1 tabular">
+              <span class="px-1.5 rounded bg-[#006000] text-[#00FC00] font-bold">SUB LOAD</span>
+              <span class="text-[#A8BCB8] font-semibold">0.85 kW · 320 CFM</span>
+            </div>
+            <svg viewBox="0 0 260 110" class="w-full h-28 block">
+              <path d="M 30 95 A 110 110 0 0 1 170 42" fill="none" stroke="#A8BCB8" stroke-width="2"/>
+              <path d="M 170 42 A 110 110 0 0 1 230 95" fill="none" stroke="#E81020" stroke-width="3"/>
+              <path d="M 45 95 A 90 90 0 0 1 215 95" fill="none" stroke="#383C38" stroke-width="1"/>
+              <text x="32" y="82" fill="#888C88" font-size="9">0</text>
+              <text x="80" y="48" fill="#888C88" font-size="9">50%</text>
+              <text x="145" y="34" fill="#A8BCB8" font-size="9">80%</text>
+              <text x="202" y="65" fill="#E81020" font-size="9">MAX</text>
+              <line x1="130" y1="102" x2="86" y2="48" stroke="#58A0C8" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="130" cy="102" r="5" fill="#484848" stroke="#A8BCB8"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Calibrated Numeric + Segmented Multi-Meters -->
+        <div id="telemetry-meters" class="grid grid-cols-1 md:grid-cols-2 gap-3 border border-[#383C38] rounded p-3 bg-[#080A0C]"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 4: COMFORT ENVELOPE CURVE (UTILITY SUB-DISPLAY / FILTER) ==================== -->
+    <section id="page-3" class="page-view hidden flex-col">
+      <div class="bg-[#101010] border-b border-[#383C38] px-3 py-1.5 flex items-center justify-between text-[#F8FCF8]">
+        <div class="flex items-center gap-1.5 text-[11px] tabular">
+          <span class="px-1.5 py-0.5 rounded bg-[#E81020] font-bold">MAIN</span>
+          <span class="px-1.5 py-0.5 rounded border border-[#484848]" id="curve-bw-pill">DBW 2.0°</span>
+          <span class="px-1.5 py-0.5 rounded border border-[#484848]" id="curve-sft-pill">SFT +0.0°</span>
+        </div>
+        <span class="text-sm font-semibold tracking-wider hidden sm:inline">COMFORT ENVELOPE (PBT)</span>
+        <button onclick="goPage(0)" class="text-xs text-[#58A0C8] font-semibold">↩ MAIN</button>
+      </div>
+
+      <div class="p-3 space-y-3 bg-[#000000]">
+        <!-- Passband Trapezoid Envelope over Thermal Spectrum -->
+        <div class="border border-[#383C38] rounded bg-[#000000] overflow-hidden">
+          <svg id="curve-svg" viewBox="0 0 480 125" class="w-full h-36 block"></svg>
+          <div id="curve-wf" class="h-5 border-t border-[#2C333B] flex"></div>
+        </div>
+
+        <!-- Controls: BW, Shift, and 3 Sub-Display Utility Buttons -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+          <div class="space-y-2 text-xs tabular">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[#A8BCB8] font-semibold w-28">DEADBAND (BW)</span>
+              <button onclick="stepCurve('bw',-0.5)" class="dl-softkey px-3 py-1 rounded font-bold">−</button>
+              <span id="bw-readout" class="font-semibold text-[#58A0C8] w-14 text-center">2.0°F</span>
+              <button onclick="stepCurve('bw',0.5)" class="dl-softkey px-3 py-1 rounded font-bold">+</button>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[#A8BCB8] font-semibold w-28">BIAS SHIFT (SFT)</span>
+              <button onclick="stepCurve('sft',-0.5)" class="dl-softkey px-3 py-1 rounded font-bold">−</button>
+              <span id="sft-readout" class="font-semibold text-[#58A0C8] w-14 text-center">+0.0°F</span>
+              <button onclick="stepCurve('sft',0.5)" class="dl-softkey px-3 py-1 rounded font-bold">+</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="toggleCurveOpt('slope')" id="btn-slope" class="dl-tile on rounded py-2.5 text-xs font-semibold">SHARP<br><span class="text-[10px] text-[#00A6B4]">ECO SKIRT</span></button>
+            <button onclick="toggleCurveOpt('notch')" id="btn-notch" class="dl-tile on rounded py-2.5 text-xs font-semibold">NOTCH<br><span class="text-[10px] text-[#00A6B4]">PEAK CUT</span></button>
+            <button onclick="resetCurve()" class="dl-softkey rounded py-2.5 text-xs font-semibold">DEF<br><span class="text-[10px] text-[#888C88]">RESET</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 5: 8-ROOM MEMORY SCOPE & ZONE ROUTING ==================== -->
+    <section id="page-4" class="page-view hidden flex-col">
+      <div class="bg-[#101010] border-b border-[#383C38] px-3 py-1.5 flex items-center justify-between text-[#F8FCF8]">
+        <span class="text-xs text-[#00FC00] font-semibold">8 SENSORS</span>
+        <span class="text-sm font-semibold tracking-wider">MULTI-ROOM MEMORY SCOPE</span>
+        <button onclick="goPage(0)" class="text-xs text-[#58A0C8] font-semibold">↩ MAIN</button>
+      </div>
+
+      <div class="p-3 space-y-3">
+        <!-- Memory Scope: Vertical bars per room + thermal waterfall -->
+        <div class="border border-[#383C38] rounded p-2 bg-[#000000]">
+          <div class="flex justify-between text-[10px] text-[#A8BCB8] mb-1 tabular">
+            <span>DEVIATION FROM TARGET (0° = BALANCED)</span>
+            <span class="px-1.5 rounded bg-[#005CC8] text-[#F8FCF8] font-bold">MEM SCOPE</span>
+          </div>
+          <div id="mem-scope-bars" class="h-20 flex items-end gap-2 border-b border-[#2C333B] pb-1 px-1"></div>
+          <div id="mem-scope-wf" class="h-6 flex gap-2 px-1 pt-1"></div>
+        </div>
+
+        <!-- D-STAR TO/FROM-style Zone Cards -->
+        <div id="zone-routing-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 6: 3x4 PRESET STACKING REGISTER + F-INP KEYPAD ==================== -->
+    <section id="page-5" class="page-view hidden flex-col">
+      <div class="bg-[#101010] border-b border-[#383C38] px-3 py-1.5 flex items-center justify-between text-[#F8FCF8]">
+        <span class="w-12"></span>
+        <span class="text-sm font-semibold tracking-wider">PRESET STACKING REGISTER & F-INP</span>
+        <button onclick="goPage(0)" class="text-xs text-[#58A0C8] font-semibold w-12 text-right">↩</button>
+      </div>
+
+      <div class="p-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- 3x4 Preset Stacking Grid -->
+        <div>
+          <div class="text-[11px] text-[#A8BCB8] font-semibold mb-1.5 uppercase">Quick Comfort Register (Applies to Active Zone)</div>
+          <div id="preset-grid" class="grid grid-cols-3 gap-2"></div>
+        </div>
+
+        <!-- F-INP Numeric Keypad -->
+        <div class="border border-[#484848] rounded p-2.5 bg-[#0A0C0E]">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-[#A8BCB8]">F-INP DIRECT SETPOINT</span>
+            <span id="finp-display" class="text-2xl font-semibold text-[#F8FCF8] tabular">72.0°</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-sm font-semibold tabular">
+            <button onclick="finpKey('1')" class="dl-softkey py-2.5 rounded">1</button>
+            <button onclick="finpKey('2')" class="dl-softkey py-2.5 rounded">2</button>
+            <button onclick="finpKey('3')" class="dl-softkey py-2.5 rounded">3</button>
+            <button onclick="finpClear()" class="dl-softkey py-2.5 rounded text-[#E81020]">CE</button>
+            <button onclick="finpKey('4')" class="dl-softkey py-2.5 rounded">4</button>
+            <button onclick="finpKey('5')" class="dl-softkey py-2.5 rounded">5</button>
+            <button onclick="finpKey('6')" class="dl-softkey py-2.5 rounded">6</button>
+            <button onclick="finpEnter()" class="dl-softkey py-2.5 rounded row-span-3 !bg-[#285470] border-[#58A0C8]">ENT</button>
+            <button onclick="finpKey('7')" class="dl-softkey py-2.5 rounded">7</button>
+            <button onclick="finpKey('8')" class="dl-softkey py-2.5 rounded">8</button>
+            <button onclick="finpKey('9')" class="dl-softkey py-2.5 rounded">9</button>
+            <button onclick="finpKey('.')" class="dl-softkey py-2.5 rounded">.</button>
+            <button onclick="finpKey('0')" class="dl-softkey py-2.5 rounded col-span-2">0</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 7: SCHEDULE & SETTINGS (LIST + SLIDERS + RIGHT RAIL) ==================== -->
+    <section id="page-6" class="page-view hidden flex-col">
+      <div class="bg-[#101010] border-b border-[#383C38] px-3 py-1.5 flex items-center justify-between text-[#F8FCF8]">
+        <span class="w-10"></span>
+        <span class="text-sm font-semibold tracking-wider">SCHEDULE & SET</span>
+        <span class="text-xs text-[#A8BCB8] tabular w-10 text-right" id="sched-counter">1/7</span>
+      </div>
+
+      <div class="flex min-h-[240px]">
+        <div id="sched-list" class="flex-1 flex flex-col"></div>
+        <div class="w-14 sm:w-16 border-l border-[#383C38] p-1.5 flex flex-col gap-1.5 bg-[#080A0C]">
+          <button onclick="moveSched(-1)" class="dl-softkey flex-1 rounded text-sm font-bold flex items-center justify-center">▲</button>
+          <button onclick="moveSched(1)" class="dl-softkey flex-1 rounded text-sm font-bold flex items-center justify-center">▼</button>
+          <button onclick="goPage(0)" class="dl-softkey h-11 rounded text-base font-bold flex items-center justify-center">↩</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== OVERLAY 1: TOUCH ASSIST ==================== -->
+    <div id="touch-assist-modal" class="hidden absolute inset-0 z-30 p-4 flex-col justify-between text-[#F8FCF8]" style="background: rgba(0, 0, 0, 0.95); backdrop-filter: blur(6px);">
+      <div class="flex items-center justify-between border-b border-[#484848] pb-2.5">
+        <span class="text-sm font-bold tracking-wider text-[#58A0C8]">TOUCH ASSIST — QUICK CONTROL</span>
+        <button onclick="toggleTouchAssist(false)" class="dl-softkey px-4 py-2 rounded text-sm font-bold !border-[#A8BCB8] text-[#F8FCF8]">CLOSE ✕</button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 my-auto py-3">
+        <button onclick="adjustZone(state.activeZone,-1);updateTouchAssist()" class="dl-softkey h-20 rounded-lg text-2xl font-bold">− 1°</button>
+        <div class="border-2 border-[#58A0C8] rounded-lg flex flex-col items-center justify-center bg-[#101010] h-20 tabular">
+          <span class="text-[11px] text-[#A8BCB8]" id="ta-zone-label">MAIN TARGET</span>
+          <span class="text-3xl font-bold text-[#F8FCF8]" id="ta-target">72°</span>
+        </div>
+        <button onclick="adjustZone(state.activeZone,1);updateTouchAssist()" class="dl-softkey h-20 rounded-lg text-2xl font-bold">+ 1°</button>
+        <button onclick="cycleMode(state.activeZone);updateTouchAssist()" class="dl-pill-mode h-16 rounded-lg text-base font-bold" id="ta-mode">MODE: HEAT</button>
+        <button onclick="cycleFan();updateTouchAssist()" class="dl-softkey h-16 rounded-lg text-base font-bold" id="ta-fan">FAN: AUTO</button>
+        <button onclick="toggleHold();updateTouchAssist()" class="dl-softkey h-16 rounded-lg text-base font-bold" id="ta-hold">HOLD: OFF</button>
+      </div>
+    </div>
+
+    <!-- ==================== OVERLAY 2: TX/AUX SAFETY CONFIRMATION DIALOG ==================== -->
+    <div id="confirm-modal" class="hidden absolute inset-0 z-40 items-center justify-center p-4" style="background: rgba(0, 0, 0, 0.92); backdrop-filter: blur(6px);">
+      <div class="w-full max-w-sm border-2 border-[#E81020] bg-[#101010] rounded-lg p-4 shadow-2xl text-[#F8FCF8]">
+        <div class="text-xs font-bold text-[#E81020] tracking-wider mb-1">HIGH-LOAD INTERLOCK</div>
+        <p class="text-sm mb-4">Enable Auxiliary Electric Resistance Heat? Energy draw will increase up to 12 kW.</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="resolveConfirm(true)" class="dl-softkey py-2.5 rounded font-bold !border-[#E81020] text-[#E81020]">OK</button>
+          <button onclick="resolveConfirm(false)" class="dl-softkey py-2.5 rounded font-bold">CANCEL</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const state = {
+      page: 0,
+      unit: 'F',
+      darkTheme: true,
+      fontRound: true,
+      traceFill: true,
+      activeZone: 'A',
+      hold: false,
+      fanIdx: 0,
+      fans: ['AUTO', 'ON', 'CIRC'],
+      modes: ['HEAT', 'COOL', 'AUTO', 'OFF'],
+      zones: {
+        A: { name: 'DOWNSTAIRS', indoor: 71.5, target: 72, modeIdx: 0, preset: '1 EVENING' },
+        B: { name: 'UPSTAIRS',   indoor: 73.2, target: 70, modeIdx: 2, preset: '2 SLEEP' },
+      },
+      curve: { bw: 2.0, sft: 0.0, sharp: true, notch: true },
+      finpBuf: '72.0',
+      selectedSched: 0,
+      functions: [
+        { id: 'fan', label: 'FAN', val: 'AUTO', on: true },
+        { id: 'eco', label: 'ECO', val: 'ON', on: true },
+        { id: 'hum', label: 'HUMID', val: 'ON', on: true },
+        { id: 'dehum', label: 'DEHUM', val: 'OFF', on: false },
+        { id: 'erv', label: 'ERV', val: 'ON', on: true },
+        { id: 'away', label: 'AWAY', val: 'OFF', on: false },
+        { id: 'aux', label: 'AUX HEAT', val: 'OFF', on: false, confirm: true },
+        { id: 'sleep', label: 'SLEEP', val: 'ON', on: true },
+        { id: 'filter', label: 'FILTER', val: '84%', on: false },
+        { id: 'lock', label: 'LOCK', val: 'OFF', on: false },
+      ],
+      rooms: [
+        { name: 'LIVING', target: 72, cur: 71.5, rh: 46, occ: true },
+        { name: 'KITCHEN', target: 71, cur: 72.8, rh: 49, occ: true },
+        { name: 'OFFICE', target: 71, cur: 70.6, rh: 44, occ: true },
+        { name: 'MASTER', target: 69, cur: 69.2, rh: 45, occ: false },
+        { name: 'GUEST', target: 70, cur: 70.1, rh: 44, occ: false },
+        { name: 'NURSERY', target: 71, cur: 71.0, rh: 47, occ: true },
+        { name: 'GARAGE', target: 58, cur: 56.4, rh: 52, occ: false },
+        { name: 'BASEMENT', target: 66, cur: 65.1, rh: 51, occ: false },
+      ],
+      presets: [
+        { label: 'MORNING', temp: 70 }, { label: 'WORKDAY', temp: 64 }, { label: 'EVENING', temp: 72 },
+        { label: 'SLEEP', temp: 67 }, { label: 'GUEST', temp: 71 }, { label: 'AWAY', temp: 60 },
+        { label: 'PARTY', temp: 68 }, { label: 'DEHUM', temp: 73 }, { label: 'ECO+', temp: 65 },
+        { label: 'WARM', temp: 75 }, { label: 'COOL', temp: 69 }, { label: 'VACAT', temp: 58 },
+      ],
+      schedule: [
+        { name: 'Wake (06:30)', type: 'temp', val: 70 },
+        { name: 'Away (08:30)', type: 'temp', val: 64 },
+        { name: 'Home (17:30)', type: 'temp', val: 72 },
+        { name: 'Sleep (22:30)', type: 'temp', val: 67 },
+        { name: 'Deadband / Swing', type: 'slider', val: 1.0, min: 0.5, max: 3.0, step: 0.5, unit: '°F' },
+        { name: 'Display Font Style', type: 'toggle', val: 'Round', action: 'toggleFont' },
+        { name: 'Sunlight Theme', type: 'toggle', val: 'Dark Shack', action: 'toggleTheme' },
+      ]
+    };
+
+    function fmtT(f) { return state.unit === 'F' ? Math.round(f) : Math.round((f - 32) * 5 / 9); }
+
+    function setViewport(vp) {
+      const f = document.getElementById('device-frame');
+      f.classList.remove('frame-desktop', 'frame-tablet', 'frame-mobile', 'frame-compact');
+      f.classList.add('frame-' + vp);
+      document.getElementById('vp-label').textContent = vp === 'compact' ? '480×272 EMBEDDED' : vp.toUpperCase();
+      document.querySelectorAll('.vp-btn').forEach(b => {
+        b.classList.remove('bg-[var(--primary)]', 'text-[var(--primary-foreground)]');
+        b.classList.add('text-[var(--muted-foreground)]');
+      });
+      const a = document.getElementById('vp-' + vp);
+      a.classList.add('bg-[var(--primary)]', 'text-[var(--primary-foreground)]');
+      a.classList.remove('text-[var(--muted-foreground)]');
+    }
+
+    function toggleTheme() {
+      state.darkTheme = !state.darkTheme;
+      document.getElementById('device-frame').classList.toggle('sunlight-mode', !state.darkTheme);
+      document.getElementById('theme-btn').textContent = state.darkTheme ? 'Theme: Dark Shack' : 'Theme: Sunlight Light';
+      state.schedule[6].val = state.darkTheme ? 'Dark Shack' : 'Sunlight';
+      renderSched();
+    }
+
+    function toggleFont() {
+      state.fontRound = !state.fontRound;
+      const f = document.getElementById('device-frame');
+      f.classList.toggle('font-round', state.fontRound);
+      f.classList.toggle('font-basic', !state.fontRound);
+      state.schedule[5].val = state.fontRound ? 'Round' : 'Basic';
+      renderSched();
+    }
+
+    function goPage(idx) {
+      state.page = idx;
+      for (let i = 0; i < 7; i++) {
+        document.getElementById('page-' + i).classList.toggle('hidden', i !== idx);
+        document.getElementById('page-' + i).classList.toggle('flex', i === idx);
+        const tab = document.getElementById('nav-' + i);
+        tab.className = i === idx
+          ? 'page-tab px-2 py-1 rounded font-semibold bg-[#58A0C8] text-[#000000] whitespace-nowrap'
+          : 'page-tab px-2 py-1 rounded font-semibold text-[#A8BCB8] hover:bg-[#202420] whitespace-nowrap';
+      }
+    }
+
+    function setActiveZone(z) { state.activeZone = z; renderMain(); }
+
+    function adjustZone(z, d) {
+      state.zones[z].target = Math.max(55, Math.min(88, state.zones[z].target + d));
+      renderMain();
+    }
+
+    function cycleMode(z) {
+      state.zones[z].modeIdx = (state.zones[z].modeIdx + 1) % state.modes.length;
+      renderMain();
+    }
+
+    function toggleUnit() {
+      state.unit = state.unit === 'F' ? 'C' : 'F';
+      document.getElementById('unit-pill').textContent = '°' + state.unit;
+      renderMain(); renderPresets(); renderSched();
+    }
+
+    function toggleHold() {
+      state.hold = !state.hold;
+      document.getElementById('btn-hold').classList.toggle('active-tab', state.hold);
+      const hb = document.getElementById('hold-badge');
+      hb.className = state.hold
+        ? 'px-1.5 py-0.5 rounded bg-[#E81020] border border-[#F8FCF8] text-[#F8FCF8] font-bold'
+        : 'px-1.5 py-0.5 rounded bg-[#181818] border border-[#383C38] text-[#888C88] font-bold';
+    }
+
+    function toggleTraceMode() {
+      state.traceFill = !state.traceFill;
+      document.getElementById('trace-mode-badge').textContent = state.traceFill ? 'FILL+LINE' : 'LINE ONLY';
+      document.getElementById('scope-m-fill').style.display = state.traceFill ? '' : 'none';
+      document.getElementById('scope-s-fill').style.display = state.traceFill ? '' : 'none';
+    }
+
+    function toggleDrawer() {
+      const d = document.getElementById('quick-drawer');
+      d.classList.toggle('hidden'); d.classList.toggle('flex');
+    }
+
+    function cycleFan() {
+      state.fanIdx = (state.fanIdx + 1) % state.fans.length;
+      const v = state.fans[state.fanIdx];
+      document.getElementById('drawer-fan-val').textContent = v;
+      state.functions[0].val = v;
+      renderFunctions();
+    }
+
+    function renderMeter(id, pct, segs = 22, redFrom = 17) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const lit = Math.round((pct / 100) * segs);
+      el.innerHTML = Array.from({ length: segs }, (_, i) => {
+        let c = 'meter-seg';
+        if (i < lit) c += i >= redFrom ? ' lit-red' : ' lit-blue';
+        return `<div class="${c}"></div>`;
+      }).join('');
+    }
+
+    function renderMain() {
+      const aActive = state.activeZone === 'A';
+      ['A', 'B'].forEach(k => {
+        const z = state.zones[k];
+        const active = state.activeZone === k;
+        const box = document.getElementById(`zone-${k.toLowerCase()}-box`);
+        const modeBtn = document.getElementById(`z${k.toLowerCase()}-mode`);
+        const m = state.modes[z.modeIdx];
+        modeBtn.textContent = m;
+        modeBtn.className = active ? 'dl-pill-mode px-2.5 py-0.5 rounded text-xs font-semibold' : 'dl-pill-mode-dim px-2.5 py-0.5 rounded text-xs font-semibold';
+        box.style.opacity = active ? '1' : '0.62';
+
+        const tv = state.unit === 'F' ? z.indoor : (z.indoor - 32) * 5 / 9;
+        const whole = Math.floor(tv);
+        const dec = Math.round((tv - whole) * 10);
+        document.getElementById(`z${k.toLowerCase()}-temp`).textContent = whole;
+        document.getElementById(`z${k.toLowerCase()}-dec`).textContent = `.${dec}°`;
+        document.getElementById(`z${k.toLowerCase()}-target-inline`).textContent = `→ ${fmtT(z.target)}°`;
+
+        const diff = Math.abs(z.target - z.indoor);
+        renderMeter(`z${k.toLowerCase()}-meter`, Math.min(100, Math.round(diff * 20 + 25)), 22, 17);
+      });
+
+      document.getElementById('scope-m').className = `cursor-pointer ${aActive ? 'scope-active-frame' : 'scope-inactive-frame'} bg-[#000000] rounded-sm overflow-hidden`;
+      document.getElementById('scope-s').className = `cursor-pointer ${!aActive ? 'scope-active-frame' : 'scope-inactive-frame'} bg-[#000000] rounded-sm overflow-hidden`;
+
+      // Asserted vs Standby state badge for active zone (per 20000804_013933.png rule)
+      const az = state.zones[state.activeZone];
+      const am = state.modes[az.modeIdx];
+      const txBadge = document.getElementById('tx-badge');
+      if (am === 'HEAT' && az.target > az.indoor) {
+        txBadge.textContent = 'HEATING';
+        txBadge.className = 'px-2 py-0.5 rounded border border-[#F8FCF8] bg-[#E81020] text-[#F8FCF8] font-bold tracking-wider';
+      } else if (am === 'COOL' && az.target < az.indoor) {
+        txBadge.textContent = 'COOLING';
+        txBadge.className = 'px-2 py-0.5 rounded border border-[#F8FCF8] bg-[#58A0C8] text-[#F8FCF8] font-bold tracking-wider';
+      } else if (am === 'HEAT') {
+        txBadge.textContent = 'HEAT STBY';
+        txBadge.className = 'px-2 py-0.5 rounded border border-[#E81020] bg-transparent text-[#E81020] font-bold tracking-wider';
+      } else if (am === 'COOL') {
+        txBadge.textContent = 'COOL STBY';
+        txBadge.className = 'px-2 py-0.5 rounded border border-[#58A0C8] bg-transparent text-[#58A0C8] font-bold tracking-wider';
+      } else if (am === 'AUTO') {
+        txBadge.textContent = 'AUTO ECO';
+        txBadge.className = 'px-2 py-0.5 rounded border border-[#F8FCF8] bg-[#006000] text-[#F8FCF8] font-bold tracking-wider';
+      } else {
+        txBadge.textContent = 'OFF';
+        txBadge.className = 'px-2 py-0.5 rounded border border-[#484848] bg-transparent text-[#888C88] font-bold tracking-wider';
+      }
+
+      // Left Rail quick status tiles
+      const railItems = state.functions.slice(1, 7);
+      document.getElementById('left-rail').innerHTML = railItems.map((f, idx) => `
+        <button onclick="toggleFunc(${idx + 1})" class="dl-tile ${f.on ? 'on' : ''} rounded py-1.5 px-1 flex flex-col items-center justify-center text-[10px] leading-tight">
+          <span class="font-bold">${f.label}</span>
+          <span class="${f.on ? 'text-[#00A6B4]' : 'text-[#888C88]'} font-semibold mt-0.5">${f.val}</span>
+        </button>
+      `).join('');
+
+      // Waterfalls
+      const wfCols = ['#000010','#0000C8','#005CC8','#00A0F8','#00D0F8','#F8FC30','#E81020'];
+      const valsM = [1,2,3,4,5,6,5,4,3,4,5,4];
+      const valsS = [1,1,2,2,3,4,3,2,2,3,2,2];
+      document.getElementById('wf-m').innerHTML = valsM.map(v => `<div style="flex:1;background:${wfCols[v]}"></div>`).join('');
+      document.getElementById('wf-s').innerHTML = valsS.map(v => `<div style="flex:1;background:${wfCols[v]}"></div>`).join('');
+    }
+
+    function renderFunctions() {
+      document.getElementById('func-grid').innerHTML = state.functions.map((f, i) => `
+        <button onclick="toggleFunc(${i})" class="dl-tile ${f.on ? 'on' : ''} rounded-md p-2.5 flex flex-col items-center justify-center min-h-[64px]">
+          <span class="text-xs sm:text-sm font-semibold">${f.label}</span>
+          <span class="text-[11px] mt-1 font-semibold ${f.on ? 'text-[#00A6B4]' : 'text-[#888C88]'}">${f.val}</span>
+        </button>
+      `).join('');
+    }
+
+    let pendingAuxIdx = null;
+    function toggleFunc(i) {
+      const f = state.functions[i];
+      if (f.id === 'fan') { cycleFan(); return; }
+      if (f.confirm && !f.on) {
+        pendingAuxIdx = i;
+        const cm = document.getElementById('confirm-modal');
+        cm.classList.remove('hidden'); cm.classList.add('flex');
+        return;
+      }
+      f.on = !f.on; f.val = f.on ? 'ON' : 'OFF';
+      renderFunctions(); renderMain();
+    }
+
+    function resolveConfirm(ok) {
+      const cm = document.getElementById('confirm-modal');
+      cm.classList.add('hidden'); cm.classList.remove('flex');
+      if (ok && pendingAuxIdx !== null) {
+        const f = state.functions[pendingAuxIdx];
+        f.on = true; f.val = 'ON';
+        renderFunctions(); renderMain();
+      }
+      pendingAuxIdx = null;
+    }
+
+    function renderTelemetry() {
+      const rows = [
+        { label: 'INDOOR', num: '71.5 °F', pct: 62, red: 22, danger: false },
+        { label: 'HUMIDITY', num: '46.2 %', pct: 46, red: 20, danger: true },
+        { label: 'AIRFLOW', num: '680 CFM', pct: 68, red: 22, danger: false },
+        { label: 'CO2 IAQ', num: '540 ppm', pct: 34, red: 18, danger: true },
+        { label: 'STATIC P', num: '0.42 inWC', pct: 42, red: 20, danger: false },
+        { label: 'FILTER', num: '84 % OK', pct: 84, red: 24, danger: false },
+      ];
+      document.getElementById('telemetry-meters').innerHTML = rows.map((r, i) => `
+        <div>
+          <div class="flex justify-between text-[11px] tabular mb-0.5">
+            <span class="font-semibold text-[#A8BCB8]">${r.label}</span>
+            <span class="font-semibold text-[#F8FCF8]">${r.num}</span>
+          </div>
+          <div id="tm-b-${i}" class="meter-track"></div>
+          ${r.danger ? '<div class="h-[2px] w-1/4 ml-auto bg-[#E81020] mt-0.5"></div>' : ''}
+        </div>
+      `).join('');
+      rows.forEach((r, i) => renderMeter(`tm-b-${i}`, r.pct, 24, r.red));
+    }
+
+    function renderCurve() {
+      const { bw, sft, sharp, notch } = state.curve;
+      document.getElementById('curve-bw-pill').textContent = `DBW ${bw.toFixed(1)}°`;
+      document.getElementById('curve-sft-pill').textContent = `SFT ${sft >= 0 ? '+' : ''}${sft.toFixed(1)}°`;
+      document.getElementById('bw-readout').textContent = `${bw.toFixed(1)}°F`;
+      document.getElementById('sft-readout').textContent = `${sft >= 0 ? '+' : ''}${sft.toFixed(1)}°F`;
+
+      const cx = 240 + sft * 35;
+      const halfW = bw * 38;
+      const skirt = sharp ? 18 : 52;
+      const x1 = cx - halfW - skirt, x2 = cx - halfW, x3 = cx + halfW, x4 = cx + halfW + skirt;
+
+      const notchEl = notch ? `<polygon points="${cx+30},16 ${cx+24},4 ${cx+36},4" fill="#E8A820"/><text x="${cx+27}" y="29" fill="#E8A820" font-size="10" font-weight="bold">N</text>` : '';
+      document.getElementById('curve-svg').innerHTML = `
+        <g stroke="#2C333B" stroke-width="0.7">
+          <line x1="0" y1="32" x2="480" y2="32"/><line x1="0" y1="64" x2="480" y2="64"/><line x1="0" y1="96" x2="480" y2="96"/>
+          <line x1="120" y1="0" x2="120" y2="125"/><line x1="240" y1="0" x2="240" y2="125"/><line x1="360" y1="0" x2="360" y2="125"/>
+        </g>
+        <path d="M0,115 L80,108 L140,86 L180,45 L240,35 L300,52 L340,90 L420,110 L480,116 L480,125 L0,125 Z" fill="rgba(0,92,200,0.45)" stroke="#58A0C8" stroke-width="1.2"/>
+        <polyline points="${x1},118 ${x2},22 ${x3},22 ${x4},118" fill="rgba(88,160,200,0.12)" stroke="#F8FCF8" stroke-width="2"/>
+        <line x1="${cx}" y1="0" x2="${cx}" y2="125" stroke="#58A0C8" stroke-width="1" stroke-dasharray="4 3"/>
+        ${notchEl}
+        <text x="12" y="118" fill="#888C88" font-size="10">HEAT ON</text>
+        <text x="${cx-24}" y="16" fill="#58A0C8" font-size="10" font-weight="bold">COMFORT</text>
+        <text x="415" y="118" fill="#888C88" font-size="10">COOL ON</text>
+      `;
+      const wfCols = ['#000010','#0000C8','#005CC8','#00A0F8','#00D0F8','#F8FC30','#E81020'];
+      document.getElementById('curve-wf').innerHTML = [0,1,2,4,5,6,5,4,3,2,1,0].map(v => `<div style="flex:1;background:${wfCols[v]}"></div>`).join('');
+    }
+
+    function stepCurve(k, d) {
+      if (k === 'bw') state.curve.bw = Math.max(0.5, Math.min(4.0, state.curve.bw + d));
+      else state.curve.sft = Math.max(-3.0, Math.min(3.0, state.curve.sft + d));
+      renderCurve();
+    }
+    function toggleCurveOpt(k) {
+      if (k === 'slope') {
+        state.curve.sharp = !state.curve.sharp;
+        document.getElementById('btn-slope').classList.toggle('on', state.curve.sharp);
+      } else {
+        state.curve.notch = !state.curve.notch;
+        document.getElementById('btn-notch').classList.toggle('on', state.curve.notch);
+      }
+      renderCurve();
+    }
+    function resetCurve() { state.curve = { bw: 2.0, sft: 0.0, sharp: true, notch: true }; renderCurve(); }
+
+    function renderZones() {
+      const wfCols = ['#0000C8','#005CC8','#00A0F8','#00D0F8','#F8FC30','#E81020'];
+      document.getElementById('mem-scope-bars').innerHTML = state.rooms.map(r => {
+        const diff = Math.abs(r.cur - r.target);
+        const h = Math.min(100, Math.max(18, Math.round(diff * 35 + 20)));
+        const col = diff > 1.2 ? '#E81020' : (diff > 0.5 ? '#58A0C8' : '#00FC00');
+        return `<div class="flex-1 flex flex-col items-center justify-end h-full">
+          <div style="height:${h}%;background:${col}" class="w-full rounded-t-sm"></div>
+          <span class="text-[9px] text-[#A8BCB8] mt-0.5 truncate">${r.name.slice(0,4)}</span>
+        </div>`;
+      }).join('');
+
+      document.getElementById('mem-scope-wf').innerHTML = state.rooms.map(r => {
+        const idx = Math.min(5, Math.floor(Math.abs(r.cur - r.target) * 2.5));
+        return `<div class="flex-1 rounded-sm" style="background:${wfCols[idx]}"></div>`;
+      }).join('');
+
+      document.getElementById('zone-routing-cards').innerHTML = state.rooms.map(r => `
+        <div class="border border-[#484848] rounded bg-[#080A0C] overflow-hidden">
+          <div class="flex text-[10px] font-bold border-b border-[#383C38]">
+            <span class="w-12 px-1.5 py-0.5 ${r.occ ? 'bg-[#58A0C8] text-[#000000]' : 'bg-[#181818] text-[#888C88]'}">FROM</span>
+            <span class="px-1.5 py-0.5 text-[#F8FCF8] truncate">${r.name}</span>
+          </div>
+          <div class="p-2 flex items-baseline justify-between tabular">
+            <span class="text-lg font-semibold">${r.cur}°</span>
+            <span class="text-[11px] text-[#A8BCB8]">TGT ${r.target}° · ${r.rh}%</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderPresets() {
+      document.getElementById('preset-grid').innerHTML = state.presets.map(p => `
+        <button onclick="applyPreset(${p.temp}, '${p.label}')" class="dl-softkey py-2 px-1 rounded text-xs font-semibold flex flex-col items-center tabular">
+          <span>${p.label}</span>
+          <span class="text-[11px] text-[#58A0C8]">${fmtT(p.temp)}°${state.unit}</span>
+        </button>
+      `).join('');
+    }
+
+    function applyPreset(temp, label) {
+      const z = state.zones[state.activeZone];
+      z.target = temp;
+      z.preset = label;
+      renderMain();
+      goPage(0);
+    }
+
+    function finpKey(k) {
+      if (state.finpBuf === '0' || state.finpBuf.length >= 4) state.finpBuf = k === '.' ? '70.' : k;
+      else state.finpBuf += k;
+      document.getElementById('finp-display').textContent = state.finpBuf + '°';
+    }
+    function finpClear() { state.finpBuf = '0'; document.getElementById('finp-display').textContent = '0°'; }
+    function finpEnter() {
+      const v = parseFloat(state.finpBuf);
+      if (!isNaN(v)) {
+        state.zones[state.activeZone].target = Math.max(55, Math.min(88, Math.round(v)));
+        renderMain(); goPage(0);
+      }
+    }
+
+    function renderSched() {
+      document.getElementById('sched-counter').textContent = `${state.selectedSched + 1}/${state.schedule.length}`;
+      document.getElementById('sched-list').innerHTML = state.schedule.map((item, idx) => {
+        const sel = idx === state.selectedSched;
+        let right = '';
+        if (item.type === 'temp') {
+          right = `<div class="flex items-center gap-2 tabular">
+            <span class="font-semibold">${fmtT(item.val)}°${state.unit}</span>
+            ${sel ? `<button onclick="event.stopPropagation();stepSched(${idx},-1)" class="px-2 py-0.5 rounded bg-[#101010] text-[#F8FCF8] text-xs font-bold">−</button><button onclick="event.stopPropagation();stepSched(${idx},1)" class="px-2 py-0.5 rounded bg-[#101010] text-[#F8FCF8] text-xs font-bold">+</button>` : ''}
+          </div>`;
+        } else if (item.type === 'slider') {
+          const pct = ((item.val - item.min) / (item.max - item.min)) * 100;
+          right = `<div class="flex items-center gap-2 tabular">
+            <div class="w-24 h-2.5 bg-[#101010] border border-[#484848] rounded-sm overflow-hidden"><div class="h-full ${sel ? 'bg-[#E8A820]' : 'bg-[#58A0C8]'}" style="width:${pct}%"></div></div>
+            <span class="w-12 text-right font-semibold">${item.val}${item.unit}</span>
+          </div>`;
+        } else {
+          right = `<button onclick="event.stopPropagation();window['${item.action}']()" class="px-2.5 py-0.5 rounded bg-[#101010] text-[#F8FCF8] text-xs font-semibold">${item.val}</button>`;
+        }
+        return `<div onclick="selectSched(${idx})" class="dl-list-row ${sel ? 'selected' : ''} px-3 py-2 flex items-center justify-between cursor-pointer text-sm">
+          <span class="font-medium">${item.name}</span>
+          <div class="row-sub text-[#58A0C8]">${right}</div>
+        </div>`;
+      }).join('');
+    }
+    function selectSched(i) { state.selectedSched = i; renderSched(); }
+    function moveSched(d) { state.selectedSched = (state.selectedSched + d + state.schedule.length) % state.schedule.length; renderSched(); }
+    function stepSched(i, d) { state.schedule[i].val += d; renderSched(); }
+
+    function toggleTouchAssist(open) {
+      const m = document.getElementById('touch-assist-modal');
+      m.classList.toggle('hidden', !open); m.classList.toggle('flex', open);
+      if (open) updateTouchAssist();
+    }
+    function updateTouchAssist() {
+      const z = state.zones[state.activeZone];
+      document.getElementById('ta-zone-label').textContent = `${z.name} TARGET`;
+      document.getElementById('ta-target').textContent = `${fmtT(z.target)}°${state.unit}`;
+      document.getElementById('ta-mode').textContent = `MODE: ${state.modes[z.modeIdx]}`;
+      document.getElementById('ta-fan').textContent = `FAN: ${state.fans[state.fanIdx]}`;
+      document.getElementById('ta-hold').textContent = `HOLD: ${state.hold ? 'ON' : 'OFF'}`;
+    }
+
+    renderMain(); renderFunctions(); renderTelemetry(); renderCurve(); renderZones(); renderPresets(); renderSched();
+  </script>
+</body>
+</html>

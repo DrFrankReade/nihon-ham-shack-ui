@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shack Weather & Rotor Console — Nihon Ham Shack UI Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body { background: #090B0D; color: #F8FCF8; font-family: ui-rounded, 'SF Pro Rounded', 'Segoe UI', system-ui, sans-serif; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .dl-pill-mode { background: linear-gradient(180deg, #305078 0%, #103050 100%); border: 1px solid #485A6E; border-radius: 4px; }
+    .dl-softkey   { background: linear-gradient(180deg, #282C28 0%, #101010 100%); border: 1px solid #484848; border-radius: 4px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.07); }
+    .dl-softkey:hover { border-color: #58A0C8; }
+    .meter-track  { display: flex; gap: 2px; height: 11px; }
+    .meter-seg    { flex: 1; background: #181818; border-radius: 1px; }
+    .lit-b { background: #005CC8; }
+    .lit-g { background: #00FC00; }
+    .lit-r { background: #E81020; }
+  </style>
+</head>
+<body class="p-3 sm:p-6 m-0">
+  <div class="max-w-4xl mx-auto mb-3 flex items-center justify-between text-xs text-[#A8BCB8]">
+    <a href="../index.html" class="text-[#58A0C8] hover:underline font-semibold">← Back to Nihon Ham Shack Gallery</a>
+    <span>Nihon Ham Shack Telemetry Pattern</span>
+  </div>
+
+  <div class="max-w-4xl mx-auto rounded-xl border-2 border-[#484848] bg-[#000000] overflow-hidden shadow-2xl flex flex-col">
+    <!-- Header -->
+    <div class="bg-[#101010] border-b border-[#383C38] px-3 py-2 flex items-center justify-between text-xs">
+      <div class="flex items-center gap-2">
+        <button onclick="toggleWindAlarm()" id="wind-alarm-badge" class="px-2 py-0.5 rounded border border-[#E81020] text-[#E81020] font-bold tracking-wider">WIND STBY</button>
+        <span class="dl-pill-mode px-2.5 py-0.5 font-semibold">SHACK WX</span>
+        <span class="px-2 py-0.5 rounded border border-[#00FC00] text-[#00FC00] font-bold">GNSS LOCK</span>
+      </div>
+      <div class="tabular text-[#A8BCB8]">LOCAL <strong class="text-[#F8FCF8]">16:32</strong> · UTC 00:32</div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="p-3 grid grid-cols-1 md:grid-cols-3 gap-3">
+      <!-- Left: Rotor & Wind Compass Rose -->
+      <div class="border border-[#383C38] rounded p-3 bg-[#080A0C] flex flex-col items-center justify-between">
+        <div class="w-full flex justify-between text-xs mb-1">
+          <span class="font-semibold text-[#58A0C8]">ANTENNA ROTOR</span>
+          <span class="tabular font-bold" id="az-readout">285° WNW</span>
+        </div>
+        <svg viewBox="0 0 120 120" class="w-36 h-36 my-1">
+          <circle cx="60" cy="60" r="46" fill="none" stroke="#F8FCF8" stroke-width="1.5"/>
+          <circle cx="60" cy="60" r="34" fill="none" stroke="#2C333B" stroke-width="1" stroke-dasharray="2 3"/>
+          <text x="56" y="10" fill="#F8FCF8" font-size="9" font-weight="bold">N</text>
+          <text x="110" y="63" fill="#A8BCB8" font-size="9">E</text>
+          <text x="57" y="117" fill="#A8BCB8" font-size="9">S</text>
+          <text x="4" y="63" fill="#A8BCB8" font-size="9">W</text>
+          <!-- Wind vector -->
+          <g transform="rotate(310 60 60)">
+            <line x1="60" y1="16" x2="60" y2="30" stroke="#00FC00" stroke-width="2"/>
+          </g>
+          <!-- Rotor Needle -->
+          <g id="rotor-needle" transform="rotate(285 60 60)">
+            <polygon points="60,16 66,64 60,56 54,64" fill="#E81020"/>
+          </g>
+          <circle cx="60" cy="60" r="4" fill="#484848"/>
+        </svg>
+        <div class="w-full grid grid-cols-3 gap-1.5 text-xs">
+          <button onclick="rotateTo(35)" class="dl-softkey py-1.5 font-semibold">EU 35°</button>
+          <button onclick="rotateTo(285)" class="dl-softkey py-1.5 font-semibold">JA 285°</button>
+          <button onclick="rotateTo(145)" class="dl-softkey py-1.5 font-semibold">SA 145°</button>
+        </div>
+      </div>
+
+      <!-- Right 2 Cols: Segmented Station Meters + Baro Scope -->
+      <div class="md:col-span-2 flex flex-col gap-3">
+        <div class="border border-[#383C38] rounded p-3 bg-[#080A0C] space-y-2.5" id="wx-meters"></div>
+
+        <div class="border border-[#383C38] rounded p-2.5 bg-[#000000]">
+          <div class="flex justify-between text-[11px] mb-1 tabular">
+            <span class="font-semibold text-[#F8FCF8]">24H BAROMETRIC & GUST SCOPE</span>
+            <span class="px-1.5 rounded bg-[#808000] text-[#F8FCF8] font-semibold">1014.2 hPa</span>
+          </div>
+          <svg viewBox="0 0 460 72" class="w-full h-20 block">
+            <g stroke="#2C333B" stroke-width="0.6">
+              <line x1="0" y1="24" x2="460" y2="24"/><line x1="0" y1="48" x2="460" y2="48"/>
+              <line x1="115" y1="0" x2="115" y2="72"/><line x1="230" y1="0" x2="230" y2="72"/><line x1="345" y1="0" x2="345" y2="72"/>
+            </g>
+            <path d="M0,50 L60,46 L120,40 L180,32 L240,36 L300,28 L360,22 L420,25 L460,20 L460,72 L0,72 Z" fill="rgba(40,84,112,0.5)"/>
+            <polyline points="0,50 60,46 120,40 180,32 240,36 300,28 360,22 420,25 460,20" fill="none" stroke="#F8FCF8" stroke-width="1.6"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Softkeys -->
+    <div class="p-2 border-t border-[#383C38] grid grid-cols-5 gap-1.5 text-xs">
+      <button onclick="rotateTo(az-15)" class="dl-softkey py-2 font-semibold">CCW −15°</button>
+      <button onclick="rotateTo(az+15)" class="dl-softkey py-2 font-semibold">CW +15°</button>
+      <button onclick="rotateTo(0)" class="dl-softkey py-2 font-semibold">PARK 0°</button>
+      <button onclick="toggleWindAlarm()" class="dl-softkey py-2 font-semibold text-[#E81020]">TEST ALARM</button>
+      <a href="../index.html" class="dl-softkey py-2 font-semibold text-center">GALLERY</a>
+    </div>
+  </div>
+
+  <script>
+    let az = 285, windAlarm = false;
+    function rotateTo(deg) {
+      az = (deg + 360) % 360;
+      const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+      const d = dirs[Math.round(az / 22.5) % 16];
+      document.getElementById('az-readout').textContent = `${az}° ${d}`;
+      document.getElementById('rotor-needle').setAttribute('transform', `rotate(${az} 60 60)`);
+    }
+    function toggleWindAlarm() {
+      windAlarm = !windAlarm;
+      const b = document.getElementById('wind-alarm-badge');
+      if (windAlarm) {
+        b.textContent = 'WIND >35KT';
+        b.className = 'px-2 py-0.5 rounded border border-[#F8FCF8] bg-[#E81020] text-[#F8FCF8] font-bold tracking-wider';
+      } else {
+        b.textContent = 'WIND STBY';
+        b.className = 'px-2 py-0.5 rounded border border-[#E81020] bg-transparent text-[#E81020] font-bold tracking-wider';
+      }
+      renderMeters();
+    }
+    function renderMeters() {
+      const rows = [
+        { label: 'WIND GUST', val: windAlarm ? '38.4 kt' : '14.2 kt', pct: windAlarm ? 86 : 32, red: 18, danger: true },
+        { label: 'SHACK Vd', val: '13.8 V', pct: 74, red: 22, danger: true },
+        { label: 'SOLAR UV', val: '420 W/m²', pct: 52, red: 20, danger: false },
+        { label: 'OUTDOOR', val: '54.1 °F', pct: 48, red: 22, danger: false },
+      ];
+      document.getElementById('wx-meters').innerHTML = rows.map(r => {
+        const lit = Math.round((r.pct / 100) * 24);
+        const segs = Array.from({ length: 24 }, (_, i) =>
+          `<div class="meter-seg ${i < lit ? (i >= r.red ? 'lit-r' : 'lit-b') : ''}"></div>`).join('');
+        return `<div>
+          <div class="flex justify-between text-[11px] tabular mb-0.5">
+            <span class="font-semibold text-[#A8BCB8]">${r.label}</span>
+            <span class="font-semibold text-[#F8FCF8]">${r.val}</span>
+          </div>
+          <div class="meter-track">${segs}</div>
+          ${r.danger ? '<div class="h-[2px] w-1/4 ml-auto bg-[#E81020] mt-0.5"></div>' : ''}
+        </div>`;
+      }).join('');
+    }
+    renderMeters();
+  </script>
+</body>
+</html>
